@@ -829,13 +829,13 @@ h1 .nat{display:block;font-style:italic}
     musicBtn.classList.remove("hint");
     if (Music.playing()) {
       Music.stop();
-      musicBtn.setAttribute("aria-pressed", "false");
-      musicBtn.setAttribute("aria-label", "Nyalakan musik Natal");
-      musicLabel.textContent = "Nyalakan musik";
+      musicBtn.setAttribute("aria-pressed", "true");
+      musicBtn.setAttribute("aria-label", "Matikan musik Natal");
+      musicLabel.textContent = "Matikan musik";
     } else {
       if (Music.start()) {
         musicBtn.setAttribute("aria-pressed", "true");
-        musicBtn.setAttribute("aria-label", "Matikan musik Natal");
+        musicBtn.setAttribute("aria-label", "Nyalakan musik Natal");
         musicLabel.textContent = "Musik: nyala";
       } else {
         toast("Browser ini tidak mendukung musiknya 😅");
