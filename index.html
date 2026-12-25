@@ -145,7 +145,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
   color:var(--gold);opacity:0;transform:translateX(6px);transition:all .3s ease;pointer-events:none;
 }
 .dots button:hover span,.dots button:focus-visible span{opacity:1;transform:none}
-@media (max-width:520px){.dots{gap:.5rem;right:3px}.dots button{width:24px;height:24px}.dots button span{display:none}}
+@media (max-width:520px){.dots{gap:.5rem}.dots button{width:24px;height:24px}.dots button span{display:none}}
 
 /* ============================================================
    PANEL / PARALLAX FOKUS
@@ -153,7 +153,7 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 .panel{
   position:relative;z-index:3;
   min-height:100vh;min-height:100svh;
-  display:grid;justify-items:center;align-items:safe center;
+  display:grid;place-items:center;
   padding:clamp(4.5rem,11vh,6.5rem) 0 clamp(3.5rem,9vh,5rem);
   scroll-snap-align:start;scroll-snap-stop:normal;
 }
@@ -181,9 +181,6 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
   from{opacity:0;transform:translateY(-42px) scale(.97);filter:blur(9px)}
   to{opacity:1;transform:none;filter:blur(0)}
 }
-/* varian ringan tanpa blur untuk HP (animasi blur mahal di layar sentuh) */
-@keyframes fxDownLite{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
-@keyframes fxUpLite{from{opacity:0;transform:translateY(-26px)}to{opacity:1;transform:none}}
 
 /* ============================================================
    HERO
@@ -363,33 +360,10 @@ h1 .nat{display:block;font-style:italic}
 }
 /* di layar sempit kontrol jadi ikon saja supaya tidak menutupi kartu */
 @media (max-width:560px){
-  .controls{top:calc(env(safe-area-inset-top,0px) + 52px);gap:.4rem}
-  .ctrl{padding:.4rem .6rem;min-height:38px;-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(8,21,30,.92)}
+  .controls{top:52px;gap:.4rem}
+  .ctrl{padding:.4rem .6rem;min-height:38px}
   .ctrl .lbl{display:none}
   .ctrl.hint .lbl{display:inline}
-
-  /* ruang aman di atas: kartu tidak lagi tertimpa ikon kanan-atas.
-     dipadukan dengan align-items:safe center — kartu tinggi mulai dari sini & bisa discroll */
-  .panel{padding-top:calc(env(safe-area-inset-top,0px) + 9rem)}
-
-  /* HP: matikan backdrop-filter (blur) — sumber utama patah-patah saat scroll */
-  .card{
-    -webkit-backdrop-filter:none;backdrop-filter:none;
-    background:linear-gradient(180deg,rgba(19,31,41,.95),rgba(12,22,30,.95));
-    box-shadow:0 22px 46px -28px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.06);
-  }
-
-  /* efek lebih ringan: parallax kecil, sisakan ruang kanan untuk titik navigasi */
-  .panel__inner{
-    transform:translate3d(0,calc(var(--d,0) * -1.5vh),0) scale(calc(1 - var(--ad,0) * .03));
-    padding-left:max(calc(var(--pad) + .9rem),env(safe-area-inset-left));
-    padding-right:max(calc(var(--pad) + .9rem),env(safe-area-inset-right));
-  }
-  .deco-a{transform:translate3d(0,calc(var(--d,0) * -6vh),0)}
-  .deco-b{transform:translate3d(0,calc(var(--d,0) * 4vh),0)}
-  .sky::after{animation:none}
-  .panel.active .fx{animation-name:fxDownLite;animation-duration:.6s}
-  .panel.active[data-dir="up"] .fx{animation-name:fxUpLite}
 }
 @media (max-width:360px){
   .actions{flex-direction:column}
@@ -648,13 +622,13 @@ h1 .nat{display:block;font-style:italic}
   }
   function sizeCanvas() {
     if (!ctx) return;
-    var dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = canvas.clientWidth || window.innerWidth;
     H = canvas.clientHeight || window.innerHeight;
     canvas.width = Math.max(1, Math.floor(W * dpr));
     canvas.height = Math.max(1, Math.floor(H * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var count = Math.round(Math.min(small ? 55 : 140, Math.max(small ? 22 : 32, (W * H) / (small ? 20000 : 14000))));
+    var count = Math.round(Math.min(140, Math.max(32, (W * H) / 14000)));
     flakes = [];
     for (var i = 0; i < count; i++) flakes.push(spawn(true));
   }
