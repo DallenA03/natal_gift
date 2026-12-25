@@ -393,9 +393,9 @@ h1 .nat{display:block;font-style:italic}
 <div class="lights" aria-hidden="true"><div class="bulbs" id="bulbs"></div></div>
 
 <div class="controls">
-  <button class="ctrl hint" id="musicBtn" type="button" aria-pressed="true" aria-label="Matikan musik Natal">
+  <button class="ctrl hint" id="musicBtn" type="button" aria-pressed="false" aria-label="Nyalakan musik Natal">
     <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span class="lbl" id="musicLabel">Matikan musik</span>
+    <span class="lbl" id="musicLabel">Nyalakan musik</span>
   </button>
   <button class="ctrl" id="snowBtn" type="button" aria-pressed="true" aria-label="Matikan animasi salju">
     <span class="ico" aria-hidden="true">❄</span><span class="lbl" id="snowLabel">Salju: nyala</span>
@@ -437,14 +437,14 @@ h1 .nat{display:block;font-style:italic}
 
         <div class="sr-only">
           <p>Haii... apa kabar kalian semua? semoga hari-hari kalian baik yahhh</p>
-          <p>tak apa kalau selama satu tahun ini rasanya berat... gitu, tapi bersyukur masih bisa berdiri tegap sampai hari ini</p>
+          <p>tak apa kalau selama satu tahun ini rasa berat... gitu, tapi bersyukur masih bisa berdiri tegap sampai hari ini</p>
           <p>aku berdoaa kiranya damai kasih Natal selalu menyertai kita semua. Sukacita melimpah dan rasa syukur atas anugerah yang Tuhan berikan memenuhi hati kita</p>
           <p>Selamat Natal, Tuhan memberkati kita semuaa</p>
         </div>
 
         <div class="tw-foot">
           <button class="skip" id="skipBtn" type="button">Lewati animasi ▸</button>
-          <p class="sign"><small>Dengan kasih</small>Eelleenn</p>
+          <p class="sign"><small>Dengan kasih</small>Farrah Amrilia</p>
         </div>
       </div>
     </div>
@@ -670,8 +670,9 @@ h1 .nat{display:block;font-style:italic}
      ========================================================== */
   var Music = (function () {
     var ac = null, master, comp, voiceBus, padBus, dry, wet, noiseBuf;
-    var sched = null, nextTime = 0, bar = 0, on = true;
+    var sched = null, nextTime = 0, bar = 0, on = false;
     var BAR = 3.0;
+    var api;
 
     function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
@@ -697,6 +698,7 @@ h1 .nat{display:block;font-style:italic}
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return false;
       ac = new AC();
+      ac.onstatechange = function () { if (api && api.onState) api.onState(ac.state); };
 
       master = ac.createGain(); master.gain.value = 0;
       comp = ac.createDynamicsCompressor();
@@ -790,12 +792,17 @@ h1 .nat{display:block;font-style:italic}
 
     function tick() { while (nextTime < ac.currentTime + 1.3) scheduleBar(); }
 
-    return {
+    api = {
       supported: function () { return !!(window.AudioContext || window.webkitAudioContext); },
       playing: function () { return on; },
+      /* benar-benar berbunyi: sudah dinyalakan DAN browser mengizinkan audio jalan */
+      running: function () { return !!(ac && on && ac.state === "running"); },
+      onState: null,
       start: function () {
         if (!ac && !build()) return false;
-        if (ac.state === "suspended") ac.resume();
+        if (ac.state === "suspended" && ac.resume) {
+          try { var pr = ac.resume(); if (pr && pr["catch"]) pr["catch"](function () {}); } catch (e) {}
+        }
         if (on) return true;
         on = true;
         nextTime = ac.currentTime + 0.25;
@@ -821,28 +828,77 @@ h1 .nat{display:block;font-style:italic}
         master.gain.linearRampToValueAtTime(quiet ? 0.16 : 0.85, ac.currentTime + 0.5);
       }
     };
+    return api;
   })();
 
   var musicBtn = $("musicBtn"), musicLabel = $("musicLabel");
-  if (!Music.supported()) musicBtn.style.display = "none";
-  musicBtn.addEventListener("click", function () {
-    musicBtn.classList.remove("hint");
-    if (Music.playing()) {
-      Music.stop();
+  var musicWanted = true;          /* bawaan: musik NYALA */
+  var unlockBound = false;
+  /* browser hanya mengizinkan suara setelah ada interaksi; peristiwa berikut yang dihitung */
+  var UNLOCK = ["pointerdown", "pointerup", "touchend", "keydown", "click"];
+
+  function unlockMusic() {
+    if (!musicWanted) { unbindUnlock(); return; }
+    Music.start();
+    setTimeout(syncMusic, 250);
+  }
+  function bindUnlock() {
+    if (unlockBound) return;
+    unlockBound = true;
+    for (var i = 0; i < UNLOCK.length; i++) window.addEventListener(UNLOCK[i], unlockMusic, { passive: true });
+  }
+  function unbindUnlock() {
+    if (!unlockBound) return;
+    unlockBound = false;
+    for (var i = 0; i < UNLOCK.length; i++) window.removeEventListener(UNLOCK[i], unlockMusic);
+  }
+
+  function syncMusic() {
+    if (!musicWanted) {
+      musicBtn.setAttribute("aria-pressed", "false");
+      musicBtn.setAttribute("aria-label", "Nyalakan musik Natal");
+      musicLabel.textContent = "Nyalakan musik";
+      musicBtn.classList.remove("hint");
+      unbindUnlock();
+    } else if (Music.running()) {
       musicBtn.setAttribute("aria-pressed", "true");
       musicBtn.setAttribute("aria-label", "Matikan musik Natal");
-      musicLabel.textContent = "Matikan musik";
+      musicLabel.textContent = "Musik: nyala";
+      musicBtn.classList.remove("hint");
+      unbindUnlock();
     } else {
-      if (Music.start()) {
-        musicBtn.setAttribute("aria-pressed", "true");
-        musicBtn.setAttribute("aria-label", "Nyalakan musik Natal");
-        musicLabel.textContent = "Musik: nyala";
-      } else {
-        toast("Browser ini tidak mendukung musiknya 😅");
-      }
+      /* sudah diminta nyala, tinggal menunggu interaksi pertama */
+      musicBtn.setAttribute("aria-pressed", "true");
+      musicBtn.setAttribute("aria-label", "Musik siap — ketuk layar untuk memulai");
+      musicLabel.textContent = "Ketuk untuk musik";
+      musicBtn.classList.add("hint");
+      bindUnlock();
     }
+  }
+
+  Music.onState = function () { syncMusic(); };
+
+  musicBtn.addEventListener("click", function () {
+    if (musicWanted && Music.running()) {
+      musicWanted = false;
+      Music.stop();
+    } else {
+      musicWanted = true;
+      if (!Music.start()) { musicWanted = false; toast("Browser ini tidak mendukung musiknya 😅"); }
+    }
+    syncMusic();
+    setTimeout(syncMusic, 250);
   });
-  setTimeout(function () { musicBtn.classList.remove("hint"); }, 9000);
+
+  if (!Music.supported()) {
+    musicBtn.style.display = "none";
+    musicWanted = false;
+  } else {
+    /* coba nyalakan langsung; kalau browser menahannya, tunggu interaksi pertama */
+    Music.start();
+    syncMusic();
+    setTimeout(syncMusic, 400);
+  }
 
   /* ==========================================================
      PARALLAX + FOKUS SECTION
